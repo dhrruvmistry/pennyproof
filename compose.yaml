@@ -1,0 +1,55 @@
+# Five real servers, customers who keep paying, and dashboards.
+#   docker compose up --build
+#   docker compose stop server-3     then watch the shoppers' output, or http://localhost:3000
+x-server: &server
+  build: { context: ., target: server }
+  image: pennyproof-server
+  restart: unless-stopped
+  stop_grace_period: 0s
+
+services:
+  server-1:
+    <<: *server
+    command: ["0", "server-1:7000,server-2:7000,server-3:7000,server-4:7000,server-5:7000", "/data", "9000"]
+    volumes: ["data-1:/data"]
+  server-2:
+    <<: *server
+    command: ["1", "server-1:7000,server-2:7000,server-3:7000,server-4:7000,server-5:7000", "/data", "9000"]
+    volumes: ["data-2:/data"]
+  server-3:
+    <<: *server
+    command: ["2", "server-1:7000,server-2:7000,server-3:7000,server-4:7000,server-5:7000", "/data", "9000"]
+    volumes: ["data-3:/data"]
+  server-4:
+    <<: *server
+    command: ["3", "server-1:7000,server-2:7000,server-3:7000,server-4:7000,server-5:7000", "/data", "9000"]
+    volumes: ["data-4:/data"]
+  server-5:
+    <<: *server
+    command: ["4", "server-1:7000,server-2:7000,server-3:7000,server-4:7000,server-5:7000", "/data", "9000"]
+    volumes: ["data-5:/data"]
+  shoppers:
+    image: pennyproof-server
+    depends_on: [server-1, server-2, server-3, server-4, server-5]
+    entrypoint: ["java", "-cp", "/app/lib/*", "io.pennyproof.server.Shoppers"]
+    command: ["server-1:7000,server-2:7000,server-3:7000,server-4:7000,server-5:7000", "20"]
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes: ["./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+  grafana:
+    image: grafana/grafana:12.1.0
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/pennyproof.json
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/dashboards:ro
+
+volumes:
+  data-1:
+  data-2:
+  data-3:
+  data-4:
+  data-5:

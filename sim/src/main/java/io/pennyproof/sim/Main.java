@@ -1,5 +1,8 @@
 package io.pennyproof.sim;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -7,7 +10,7 @@ import java.util.stream.LongStream;
 
 /** {@code --runs 10000 [--from 1] [--bug NAME]} to look for trouble, {@code --seed 42 [--bug NAME]} to replay one run. */
 public final class Main {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
         Map<String, String> options = new HashMap<>();
         for (int i = 0; i + 1 < args.length; i += 2) options.put(args[i], args[i + 1]);
         PlantedBug bug = options.containsKey("--bug") ? PlantedBug.valueOf(options.get("--bug")) : null;
@@ -34,7 +37,25 @@ public final class Main {
                 sum(reports, ChaosRun.Report::elections));
         System.out.printf("%,d runs broke a promise%n", broken.size());
         broken.stream().limit(10).forEach(r -> System.out.println("  seed " + r.seed() + ": " + r.violation()));
+        if (options.containsKey("--json")) save(Path.of(options.get("--json")), reports, broken, seconds);
         if (!broken.isEmpty() && bug == null) System.exit(1);
+    }
+
+    /** Writes what the results page shows. */
+    private static void save(Path file, List<ChaosRun.Report> reports, List<ChaosRun.Report> broken, double seconds)
+            throws IOException {
+        Files.writeString(file, String.format("""
+                {"runs": %d, "broken": %d, "firstBrokenSeed": %s, "seconds": %.0f, "simulatedHours": %d,
+                 "confirmed": %d, "crashes": %d, "powerCuts": %d, "failedSaves": %d, "splits": %d, "damagedDisks": %d,
+                 "messages": %d, "lostMessages": %d, "elections": %d}
+                """, reports.size(), broken.size(), broken.isEmpty() ? "null" : broken.getFirst().seed(), seconds,
+                reports.stream().mapToLong(ChaosRun.Report::simulatedMillis).sum() / 3_600_000,
+                sum(reports, ChaosRun.Report::confirmed), sum(reports, ChaosRun.Report::crashes),
+                sum(reports, ChaosRun.Report::powerCuts), sum(reports, ChaosRun.Report::failedSaves),
+                sum(reports, ChaosRun.Report::splits), sum(reports, ChaosRun.Report::damagedDisks),
+                reports.stream().mapToLong(ChaosRun.Report::messages).sum(),
+                reports.stream().mapToLong(ChaosRun.Report::lostMessages).sum(),
+                sum(reports, ChaosRun.Report::elections)));
     }
 
     private static long sum(List<ChaosRun.Report> reports, java.util.function.ToIntFunction<ChaosRun.Report> field) {

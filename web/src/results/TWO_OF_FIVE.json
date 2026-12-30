@@ -1,0 +1,3 @@
+{"runs": 10000, "broken": 5935, "firstBrokenSeed": 2, "seconds": 9, "simulatedHours": 51,
+ "confirmed": 464934, "crashes": 80530, "powerCuts": 10898, "failedSaves": 2939, "splits": 28209, "damagedDisks": 2177,
+ "messages": 35087185, "lostMessages": 3090223, "elections": 52072}

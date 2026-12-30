@@ -39,6 +39,7 @@ public class RaftNode {
         long matched;
         long round;
         long heardAt;
+        long snapshotAt = Long.MIN_VALUE / 2;
     }
 
     public static final int NOBODY = DurableLog.NOBODY;
@@ -150,7 +151,8 @@ public class RaftNode {
         List<Runnable> ready = List.copyOf(answers);
         answers.clear();
         ready.forEach(Runnable::run);
-        if (appliedIndex - log.snapshotIndex() >= config.snapshotEvery()) {
+        // A snapshot holds all the books, so wait longer as they grow. That keeps the cost per payment level.
+        if (appliedIndex - log.snapshotIndex() >= Math.max(config.snapshotEvery(), log.snapshotIndex() / 2)) {
             log.compact(appliedIndex, log.termAt(appliedIndex), machine.snapshot());
         }
     }
@@ -264,9 +266,14 @@ public class RaftNode {
         for (int other : others) {
             Peer peer = peers.get(other);
             if (peer.next <= log.snapshotIndex()) {
-                if (newRound) {
+                // It can be big, so give it time to arrive before sending it again. Heartbeats go on meanwhile.
+                if (now - peer.snapshotAt >= config.election()) {
+                    peer.snapshotAt = now;
                     say(other, new Message.Snapshot(log.term(), log.snapshotIndex(), log.snapshotTerm(),
                             log.snapshot(), round));
+                } else if (newRound) {
+                    say(other, new Message.Append(log.term(), log.snapshotIndex(), log.snapshotTerm(), List.of(),
+                            commitIndex, round));
                 }
             } else if (newRound || peer.next <= log.lastIndex()) {
                 List<Entry> entries = log.from(peer.next, config.maxBatch());

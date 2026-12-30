@@ -1,0 +1,41 @@
+name: Check
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: ./tests.sh
+      - name: 20,000 disasters
+        run: ./gradlew -q :sim:installDist && sim/build/install/sim/bin/sim --runs 20000
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach
+      - name: Kill two servers while customers pay, then check that payments went on
+        run: |
+          count() { docker compose logs shoppers --no-log-prefix | grep -oE '^ *[0-9]+ confirmed' | tail -1 | grep -oE '[0-9]+'; }
+          for i in $(seq 60); do [ "$(count || echo 0)" -gt 50 ] 2>/dev/null && break; sleep 2; done
+          docker compose kill server-1 server-2
+          sleep 5; before=$(count); sleep 10; after=$(count)
+          echo "before $before, after $after"
+          docker compose logs shoppers --tail 5
+          test "$after" -gt "$before"
+          ! docker compose logs shoppers | grep WRONG
+      - if: always()
+        run: docker compose logs --tail 40; docker compose down --volumes

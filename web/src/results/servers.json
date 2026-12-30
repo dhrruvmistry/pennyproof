@@ -1,0 +1,9 @@
+{
+  "machine": "Mac OS X aarch64, 10 cores, all five servers on one computer",
+  "speed": [{"customers": 1, "paymentsPerSecond": 61, "medianMs": 14.5, "p99Ms": 44.3}, {"customers": 64, "paymentsPerSecond": 1248, "medianMs": 49.9, "p99Ms": 90.2}, {"customers": 512, "paymentsPerSecond": 9335, "medianMs": 52.1, "p99Ms": 117.6}],
+  "leaderKilled": {"kills": 30, "medianMs": 529, "worstMs": 922},
+  "recoveryAfterLosingTwoMs": 448,
+  "refusedWithTwoLeft": true,
+  "recoveryAfterKillingAllFiveMs": 1403,
+  "books": {"confirmedPayments": 229442, "lostOrDoubled": 0, "expectedCents": 1000000000, "moneyIsRight": true, "allFiveAgree": true}
+}

@@ -8,8 +8,13 @@ import io.pennyproof.core.raft.Message;
 import io.pennyproof.core.raft.Outcome;
 import io.pennyproof.core.raft.RaftConfig;
 import io.pennyproof.core.raft.Role;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.TreeMap;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.zip.CRC32C;
 
 /** One run of random payments and random disasters, decided entirely by its seed. */
@@ -93,7 +98,7 @@ public final class ChaosRun {
             note(server, role.ordinal(), term);
             if (role == Role.LEADER) {
                 elections++;
-                tell("server " + (server + 1) + " leads term " + term);
+                tell("server " + (server + 1) + " is elected leader of round " + term);
                 if (chaos && random.nextDouble() < leadersDieYoung) {
                     cluster.after(random.nextLong(3 * cluster.network().maxDelay()), () -> crash(server));
                 }
@@ -272,11 +277,23 @@ public final class ChaosRun {
         int[] groups = random.ints(SERVERS, 0, 2 + random.nextInt(2)).toArray();
         splits++;
         cluster.split(groups);
-        tell("network splits into " + java.util.Arrays.toString(groups));
+        tell("the network splits: " + sides(groups));
         cluster.after(100 + random.nextLong(5_000), () -> {
             cluster.split(new int[SERVERS]);
-            tell("network joins up again");
+            tell("the network joins up again");
         });
+    }
+
+    /** Who can still reach whom, as in "1 and 4 | 2, 3 and 5". */
+    private static String sides(int[] groups) {
+        Map<Integer, List<String>> sides = new TreeMap<>();
+        for (int i = 0; i < groups.length; i++) {
+            sides.computeIfAbsent(groups[i], g -> new ArrayList<>()).add(Integer.toString(i + 1));
+        }
+        if (sides.size() == 1) return "nobody is cut off this time";
+        return sides.values().stream().map(side -> side.size() == 1 ? side.getFirst()
+                : String.join(", ", side.subList(0, side.size() - 1)) + " and " + side.getLast())
+                .collect(Collectors.joining(" | "));
     }
 
     private void pauseOne() {
