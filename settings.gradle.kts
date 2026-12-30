@@ -1,2 +1,2 @@
 rootProject.name = "pennyproof"
-include("core", "sim", "server")
+include("core", "sim", "server", "live")
