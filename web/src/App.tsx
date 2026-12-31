@@ -88,7 +88,7 @@ function Caption({ text, act, onAct }: { text: string; act: string; onAct: () =>
   return (
     <div className="caption glass" ref={useGlass()}>
       <p aria-live="polite" key={text}>{text}</p>
-      <button type="button" className="glass-button copper" onClick={onAct}>{act}</button>
+      <button type="button" className="glass-button" onClick={onAct}>{act}</button>
     </div>
   )
 }
@@ -137,7 +137,7 @@ export function App() {
                 </AnimatedList>
               ) : <Payments payments={view?.payments ?? []} />}
             </div>
-            <button type="button" className="quiet" disabled={!view} onClick={() => { ask({ do: 'autopay', on: !paying }); setPaying(!paying) }}>
+            <button type="button" className="glass-button" disabled={!view} onClick={() => { ask({ do: 'autopay', on: !paying }); setPaying(!paying) }}>
               {paying ? <Pause {...icon} /> : <Play {...icon} />}
               <TextMorph>{paying ? 'Hold payments' : 'Resume payments'}</TextMorph>
             </button>
@@ -149,7 +149,7 @@ export function App() {
             ) : link === 'ended' ? (
               <Caption text="Your time with this cluster is up." act="Get a new one" onAct={() => location.reload()} />
             ) : (
-              <Bar label="Break it">
+              <Bar label="Break it" first="tour">
                 <BarButton name="tour" className="main" disabled={!view} onClick={() => { setTab('events'); tour.start() }}><CirclePlay {...icon} />Take the 60-second tour</BarButton>
                 <BarButton name="kill" disabled={!view} onClick={by(() => killLeader(view!, ask))}><PowerOff {...icon} />Kill the leader</BarButton>
                 <BarButton name="cut" disabled={!view} aria-pressed={split}

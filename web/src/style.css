@@ -28,10 +28,7 @@
   --color-lip: oklch(0.52 0.12 258);
   --color-shade: oklch(0.15 0.06 262 / 0.3);
   --color-groove: oklch(0.2 0.07 262 / 0.45);
-  --color-pressed: oklch(0.975 0.008 255 / 0.88);
   --font-body: 'Archivo Variable', system-ui, sans-serif;
-  /* SF Pro where the device has it. Apple doesn't let sites ship the file, so others get Inter. */
-  --font-name: -apple-system, BlinkMacSystemFont, 'Inter Variable', sans-serif;
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
   --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px; --space-24: 96px; --space-32: 128px; --space-40: 160px;
   --text-small: 14px; --text-body: 16px; --text-lead: 19px; --text-title: 24px;
@@ -55,7 +52,7 @@ p, li { text-wrap: pretty }
 a { color: inherit; text-underline-offset: 4px }
 button { font: inherit; color: inherit; cursor: pointer }
 :focus-visible { outline: 3px solid currentcolor; outline-offset: 3px }
-.name { font-family: var(--font-name); font-size: 25px; line-height: 1.2; font-weight: 700; letter-spacing: -.022em; text-decoration: none }
+.name { font-size: 25px; line-height: 1.2; font-weight: 720; font-stretch: 112%; letter-spacing: -.025em; text-decoration: none }
 body > #root > .name { position: absolute; z-index: 3; top: 26px; left: max(32px, 50% - 840px) }
 
 /* Glass. Blur here, and the bending comes from ui/glass.ts where the browser can do it. */
@@ -64,10 +61,14 @@ body > #root > .name { position: absolute; z-index: 3; top: 26px; left: max(32px
 .drop::before, .drop::after { content: ''; position: absolute; inset: 0; border-radius: inherit }
 .drop::before { background: var(--glass-drop); opacity: calc(1 - var(--lift) * .75) }
 .drop::after { box-shadow: var(--glass-lifted); opacity: var(--lift) }
-.glass-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); background: var(--glass-drop); box-shadow: var(--glass-shine); font-weight: 560; white-space: nowrap; transition: transform .15s var(--ease), opacity .15s var(--ease) }
-.glass-button:hover:enabled { opacity: .85 }
-.glass-button:active:enabled, .bar button:active:enabled { transform: scale(.97) }
-.copper { color: var(--color-copper-ink); background: linear-gradient(180deg, var(--color-copper-lift), var(--color-copper)) }
+.glass-button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); background: none; font-size: 15px; font-weight: 560; white-space: nowrap; transition: transform .3s var(--ease) }
+.glass-button::before, .glass-button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; transition: opacity .3s var(--ease) }
+.glass-button::before { background: var(--glass-drop) }
+.glass-button::after { box-shadow: var(--glass-lifted); opacity: 0 }
+.glass-button:hover:enabled::after { opacity: .55 }
+.glass-button:active:enabled { transform: scale(1.04) }
+.glass-button:active:enabled::before { opacity: .25 }
+.glass-button:active:enabled::after { opacity: 1 }
 .slots { position: absolute; inset: 0; z-index: -1; overflow: clip }
 .slots::before { content: ''; position: absolute; inset: 0;
   background-image: radial-gradient(circle at 50% 50%, var(--color-well) 0 35.6%, transparent 36%), radial-gradient(circle at 50% 50.9%, var(--color-lip) 0 35.6%, transparent 36%);
@@ -111,6 +112,7 @@ h1 { font-size: clamp(32px, 3.1vw, 44px) }
 .disc { display: grid; place-items: center; width: 104px; aspect-ratio: 1; margin: 0 auto var(--space-2); border-radius: 50%; color: var(--color-copper-ink); background: var(--color-copper); font: 800 44px var(--font-body) }
 .flat .down .disc { color: var(--color-on-board-soft); background: var(--color-night) }
 
+aside > .glass-button { margin: var(--space-2) }
 aside { position: absolute !important; z-index: 2; right: max(24px, 50% - 848px); top: 88px; bottom: 112px; max-height: 620px; width: min(336px, 24vw); display: flex; flex-direction: column; background: var(--glass-dense) !important }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; margin: var(--space-2); padding: var(--space-1); border-radius: var(--radius-pill); background: var(--color-groove); box-shadow: inset 0 1px 3px var(--color-shade); touch-action: pan-y }
 .tabs { position: relative; user-select: none }
@@ -126,14 +128,11 @@ aside { position: absolute !important; z-index: 2; right: max(24px, 50% - 848px)
 .payment .state { grid-column: 1 / -1; font-size: var(--text-small); color: var(--color-on-board-soft) }
 .payment.waiting .state { color: var(--color-copper-lift) }
 .payment.declined .state { color: var(--color-bad) }
-aside > button { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; margin: 0 var(--space-2) var(--space-2); padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: none; font-weight: 560 }
-aside > button:hover:enabled { background: var(--glass-drop); box-shadow: var(--glass-shine) }
 
 .tools { position: absolute; z-index: 2; left: var(--space-6); right: var(--space-6); bottom: var(--space-6); display: flex; justify-content: center }
-.bar { display: flex; gap: 2px; padding: var(--space-2); border-radius: var(--radius-pill) }
-.bar button { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; font-weight: 560; white-space: nowrap; transition: transform .15s var(--ease) }
-.bar button[aria-pressed=true] { color: var(--color-ink); background: var(--color-pressed); box-shadow: var(--glass-shine) }
-.bar .main { margin-right: var(--space-1); color: var(--color-copper-ink); background: linear-gradient(180deg, var(--color-copper-lift), var(--color-copper)); box-shadow: var(--glass-shine) }
+.bar { display: flex; padding: var(--space-1); border-radius: var(--radius-pill); touch-action: none; user-select: none }
+.bar button { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; font-size: 15px; font-weight: 560; white-space: nowrap }
+.bar button[aria-pressed=true] { color: var(--color-copper-lift) }
 svg { flex: none }
 button:disabled { cursor: not-allowed; opacity: .5 }
 .morph { position: relative; display: inline-flex }
@@ -195,6 +194,7 @@ td:last-child, thead th:last-child { padding-right: 0; text-align: right }
 .lab .sheet { margin-top: var(--space-10) }
 .lab td:first-child { padding-block: var(--space-3) }
 .lab td.number { white-space: nowrap }
+.seed { min-height: 44px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill); background: none; box-shadow: var(--glass-shine); font-size: 15px; font-weight: 560; white-space: nowrap }
 .log { display: flex; flex-direction: column; min-height: 520px; padding: var(--space-8); background: var(--glass-dense) }
 .log strong { font-size: var(--text-title); line-height: 1.25; font-weight: 600 }
 .log .sub { margin-top: var(--space-3); color: var(--color-on-board-soft) }
@@ -205,7 +205,7 @@ td:last-child, thead th:last-child { padding-right: 0; text-align: right }
 .log form { display: flex; gap: var(--space-2); align-items: end; margin-top: auto; padding-top: var(--space-6) }
 .log label { flex: 1; font-size: var(--text-small); color: var(--color-on-board-soft) }
 .log form button { min-height: 48px }
-.log input { display: block; width: 100%; height: 48px; margin-top: var(--space-1); padding: 0 var(--space-5); border: 1px solid var(--color-on-board-soft); border-radius: var(--radius-pill); background: var(--color-groove); color: var(--color-on-board); font: inherit; font-size: var(--text-body) }
+.log input { display: block; width: 100%; height: 48px; margin-top: var(--space-1); padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); background: var(--color-groove); box-shadow: inset 0 0 0 1px oklch(1 0.01 255 / 0.4), inset 0 1px 3px var(--color-shade); color: var(--color-on-board); font: inherit; font-size: var(--text-body) }
 
 .real { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-12) var(--space-16); align-items: start; padding-block: var(--space-32) var(--space-24) }
 .honest { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); padding-block: var(--space-24) var(--space-32) }
@@ -240,10 +240,10 @@ footer a { margin-left: auto }
   .table { position: relative; inset: auto; height: min(128vw, 680px); margin: var(--space-2) 0; overflow: clip }
   .server { padding: 0 var(--space-1); font-size: 14px }
   .server .holds { font-size: 12px }
-  .bar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: var(--radius-panel) }
+  .bar { display: grid; grid-template-columns: 1fr 1fr; width: 100%; padding: var(--space-2); border-radius: var(--radius-panel); touch-action: auto }
   .bar .main { justify-content: center }
   .bar button { padding: 0 var(--space-3); font-size: 15px }
-  .bar .main { grid-column: 1 / -1; margin: 0 }
+  .bar .main { grid-column: 1 / -1 }
   .bar button:last-child { grid-column: 1 / -1 }
   .log { min-height: 0 }
   .caption { flex-direction: column; align-items: stretch; gap: var(--space-4); width: 100%; padding: var(--space-5); border-radius: var(--radius-panel) }

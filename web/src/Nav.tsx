@@ -1,5 +1,5 @@
 import { ChartNoAxesColumn, CodeXml, Coins, ShieldCheck } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGlass } from './ui/glass'
 import { useDrop } from './ui/liquid'
 
@@ -14,11 +14,6 @@ const icon = { size: 20, strokeWidth: 1.75, 'aria-hidden': true } as const
 export function Nav({ repo }: { repo: string }) {
   const [here, setHere] = useState('top')
   const { track, drop } = useDrop<HTMLElement>(here, true)
-  const glass = useGlass<HTMLElement>()
-  const both = useCallback((element: HTMLElement | null) => {
-    track.current = element
-    return glass(element)
-  }, [glass, track])
   // After a press the page scrolls past other sections. The drop goes straight to where you are headed.
   const headed = useRef(0)
 
@@ -42,7 +37,7 @@ export function Nav({ repo }: { repo: string }) {
   }, [])
 
   return (
-    <nav className="glass" aria-label="Page" ref={both}>
+    <nav className="glass" aria-label="Page" ref={useGlass(track)}>
       {places.map(({ id, text, Icon }) => (
         <a key={id} href={`#${id}`} data-drop={id} draggable={false} aria-current={here === id ? 'true' : undefined}
           onClick={() => { headed.current = performance.now() + 1500; setHere(id) }}><Icon {...icon} />{text}</a>

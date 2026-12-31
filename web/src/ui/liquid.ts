@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { type FocusEvent, type PointerEvent as Point, useLayoutEffect, useRef, useState } from 'react'
 import { bender } from './glass'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
@@ -25,6 +25,11 @@ export function useDrop<T extends HTMLElement>(chosen: string | null, drag = fal
     const glass = bender(0)
     const at = { x: 0, y: 0, w: 0, h: 0 }, speed = { x: 0, y: 0, w: 0, h: 0 }
     let shown = false, lift = 0, frame = 0, before = 0, shaped = '', pulled: number | null = null
+    /** Measured from the track, because a table cell would otherwise measure from itself. */
+    const place = (item: HTMLElement) => {
+      const a = item.getBoundingClientRect(), b = row.getBoundingClientRect()
+      return { x: a.left - b.left - row.clientLeft, y: a.top - b.top - row.clientTop, w: a.width, h: a.height }
+    }
     const items = () => [...row.querySelectorAll<HTMLElement>('[data-drop]')]
 
     const draw = (now: number) => {
@@ -37,7 +42,7 @@ export function useDrop<T extends HTMLElement>(chosen: string | null, drag = fal
         mark.style.opacity = '0'
         return
       }
-      const goal = { x: item.offsetLeft, y: item.offsetTop, w: item.offsetWidth, h: item.offsetHeight }
+      const goal = place(item)
       if (pulled !== null) goal.x = clamp(pulled - at.w / 2, 0, row.clientWidth - at.w)
       if (!shown || calm.matches) {
         Object.assign(at, goal)
@@ -64,7 +69,7 @@ export function useDrop<T extends HTMLElement>(chosen: string | null, drag = fal
       mark.style.transform = `translate(${at.x}px, ${at.y}px) scale(${along ? grow : 1 + lift * 0.02}, ${along ? swell : 1 + lift * 0.08 + stretch})`
       mark.style.setProperty('--lift', lift.toFixed(3))
       if (glass) {
-        const shape = `${goal.w} ${goal.h}`
+        const shape = `${Math.round(goal.w)} ${Math.round(goal.h)}`
         if (lift && pulled === null && shape !== shaped) {
           glass.shape(goal.w, goal.h, goal.h / 2, goal.h * 0.36)
           shaped = shape
@@ -100,7 +105,7 @@ export function useDrop<T extends HTMLElement>(chosen: string | null, drag = fal
       if (pulled === null) return
       const x = clamp(inside(e), 0, row.clientWidth)
       pulled = null
-      const middle = (item: HTMLElement) => Math.abs(item.offsetLeft + item.offsetWidth / 2 - x)
+      const middle = (item: HTMLElement) => Math.abs(place(item).x + place(item).w / 2 - x)
       items().reduce((a, b) => (middle(b) < middle(a) ? b : a)).click()
       wake.current()
     }
@@ -126,4 +131,22 @@ export function useDrop<T extends HTMLElement>(chosen: string | null, drag = fal
     }
   }, [drag])
   return { track, drop }
+}
+
+/** The same drop for a group of buttons. It rests on one of them, follows the mouse or keyboard to another, and goes back. */
+export function useRestingDrop<T extends HTMLElement>(rest: string | null, drag = false) {
+  const [over, setOver] = useState<string | null>(null)
+  const find = (target: EventTarget) => {
+    const button = (target as Element).closest<HTMLButtonElement>('[data-drop]')
+    if (button) setOver(button.disabled ? null : button.dataset.drop!)
+  }
+  return {
+    ...useDrop<T>(over ?? rest, drag),
+    follow: {
+      onPointerOver: (e: Point) => { if (e.pointerType === 'mouse') find(e.target) },
+      onPointerLeave: () => setOver(null),
+      onFocus: (e: FocusEvent) => { if (e.target.matches(':focus-visible')) find(e.target) },
+      onBlur: () => setOver(null),
+    },
+  }
 }

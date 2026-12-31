@@ -11,6 +11,7 @@ import skipFsync from './results/SKIP_FSYNC.json'
 import staleRead from './results/STALE_READ.json'
 import twoOfFive from './results/TWO_OF_FIVE.json'
 import { useGlass } from './ui/glass'
+import { useRestingDrop } from './ui/liquid'
 
 const n = (value: number) => value.toLocaleString('en-IE')
 
@@ -32,6 +33,7 @@ function Lab() {
   const [replay, setReplay] = useState<Replay | 'busy' | 'failed' | null>(null)
   const [bug, setBug] = useState<string | null>(null)
   const [seed, setSeed] = useState('2026')
+  const { track, drop, follow } = useRestingDrop<HTMLDivElement>(bug)
 
   const run = async (which: string | null, from: string) => {
     setBug(which)
@@ -55,18 +57,18 @@ function Lab() {
       <div>
         <h2>Would it notice a real bug?</h2>
         <p className="lead">A clean result only means something if the checks can fail. So we put in six classic mistakes, one at a time. Each was caught, and each can be replayed from its seed.</p>
-        <div className="sheet glass" ref={useGlass()}><table>
+        <div className="sheet glass" ref={useGlass(track)} {...follow}><table>
           <thead><tr><th>Mistake put in on purpose</th><th>Runs that caught it</th><th>Replay</th></tr></thead>
           <tbody>
             {bugs.map((b) => (
               <tr key={b.id}>
                 <td>{b.name}</td>
                 <td className="number">{n(b.found.broken)} of {n(b.found.runs)}</td>
-                <td><button type="button" className="glass-button" onClick={() => run(b.id, String(b.found.firstBrokenSeed))} aria-label={`Replay: ${b.name}`}>Seed {b.found.firstBrokenSeed}</button></td>
+                <td><button type="button" className="seed" data-drop={b.id} onClick={() => run(b.id, String(b.found.firstBrokenSeed))} aria-label={`Replay: ${b.name}`}>Seed {b.found.firstBrokenSeed}</button></td>
               </tr>
             ))}
           </tbody>
-        </table></div>
+        </table><span className="drop" ref={drop} aria-hidden="true" /></div>
       </div>
       <div className="log glass" ref={useGlass()} aria-live="polite">
         <strong>{result ? `Run ${result.report.seed}${bug ? ', with the mistake in' : ', the real code'}` : 'Replay a run'}</strong>
@@ -94,7 +96,7 @@ function Lab() {
           <label>Seed for the real code
             <input inputMode="numeric" pattern="[0-9]{1,15}" required value={seed} onChange={(e) => setSeed(e.target.value)} />
           </label>
-          <button className="glass-button copper" disabled={replay === 'busy'}>Run it</button>
+          <button className="glass-button" disabled={replay === 'busy'}>Run it</button>
         </form>
       </div>
     </div>

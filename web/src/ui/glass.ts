@@ -1,4 +1,4 @@
-import { type RefCallback, useCallback } from 'react'
+import { type RefCallback, type RefObject, useCallback } from 'react'
 
 /** Only Chromium can bend what is behind an element. Everyone else gets the same glass, blurred but not bent. */
 const bends = typeof navigator !== 'undefined' && 'userAgentData' in navigator
@@ -82,10 +82,13 @@ export function bender(blur: number) {
   }
 }
 
-/** Put this on a .glass element's ref and its edges bend the page behind it. */
-export function useGlass<T extends HTMLElement>(band = 20, blur = 4): RefCallback<T> {
+const band = 20
+
+/** Put this on a .glass element's ref and its edges bend the page behind it. `also` is filled in with the same element. */
+export function useGlass<T extends HTMLElement>(also?: RefObject<T | null>): RefCallback<T> {
   return useCallback((element: T | null) => {
-    const glass = element && bender(blur)
+    if (also) also.current = element
+    const glass = element && bender(4)
     if (!glass) return
     glass.strength(band * 2)
     let timer = 0
@@ -107,5 +110,5 @@ export function useGlass<T extends HTMLElement>(band = 20, blur = 4): RefCallbac
       watcher.disconnect()
       glass.remove()
     }
-  }, [band, blur])
+  }, [also])
 }

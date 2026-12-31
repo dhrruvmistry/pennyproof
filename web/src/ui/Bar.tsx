@@ -1,22 +1,20 @@
-import { type ComponentProps, type PointerEvent, type ReactNode, useCallback, useState } from 'react'
+import { type ComponentProps, type MouseEvent, type ReactNode, useState } from 'react'
 import { useGlass } from './glass'
-import { useDrop } from './liquid'
+import { useRestingDrop } from './liquid'
 
-/** A glass toolbar. The drop follows the pointer from button to button and goes away when it leaves. */
-export function Bar({ label, children }: { label: string; children: ReactNode }) {
-  const [over, setOver] = useState<string | null>(null)
-  const { track, drop } = useDrop<HTMLDivElement>(over)
-  const glass = useGlass<HTMLDivElement>()
-  const both = useCallback((element: HTMLDivElement | null) => {
-    track.current = element
-    return glass(element)
-  }, [glass, track])
-  const follow = (e: PointerEvent) => {
-    const button = (e.target as Element).closest<HTMLButtonElement>('[data-drop]')
-    if (e.pointerType === 'mouse' && button) setOver(button.disabled ? null : button.dataset.drop!)
+/** One row of buttons can be dragged across. On a phone they stack, and a drag has to scroll the page. */
+const row = matchMedia('(min-width: 1000px)')
+
+/** A glass toolbar. The drop rests on the button you pressed last. */
+export function Bar({ label, first, children }: { label: string; first: string; children: ReactNode }) {
+  const [rest, setRest] = useState(first)
+  const { track, drop, follow } = useRestingDrop<HTMLDivElement>(rest, row.matches)
+  const press = (e: MouseEvent) => {
+    const button = (e.target as Element).closest<HTMLElement>('[data-drop]')
+    if (button) setRest(button.dataset.drop!)
   }
   return (
-    <div className="bar glass" role="toolbar" aria-label={label} ref={both} onPointerOver={follow} onPointerLeave={() => setOver(null)}>
+    <div className="bar glass" role="toolbar" aria-label={label} ref={useGlass(track)} onClick={press} {...follow}>
       {children}
       <span className="drop" ref={drop} aria-hidden="true" />
     </div>
