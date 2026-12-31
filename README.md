@@ -4,6 +4,8 @@ The payment system you're invited to break.
 
 PennyProof is a payment ledger that runs on five servers. It doesn't lose or duplicate a confirmed payment when servers crash or the network splits. The election, the crash-safe log and the books are written from scratch in Java 21. The money is fake.
 
+**[Try it live](https://pennyproof.vercel.app)**
+
 On the website you get five servers of your own. Kill the leader, cut the network, send one payment a hundred times or crash everything, and watch the total stay right to the cent.
 
 ## What it does

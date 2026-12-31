@@ -26,7 +26,9 @@ import java.util.concurrent.TimeUnit;
 public final class Main {
     private static final int FRAME = 50, MOST_VISITORS = 200, MOST_ACTIONS_PER_SECOND = 20;
     private static final Duration IDLE = Duration.ofMinutes(5);
-    private static final long LONGEST_VISIT = TimeUnit.MINUTES.toMillis(30);
+    /** Free hosts cut long connections off, so it can be set to end a visit politely just before that. */
+    private static final long LONGEST_VISIT = TimeUnit.SECONDS.toMillis(
+            Long.parseLong(System.getenv().getOrDefault("VISIT_SECONDS", "1800")));
 
     private final ObjectMapper json = new ObjectMapper();
     private final Map<String, Visitor> visitors = new ConcurrentHashMap<>();

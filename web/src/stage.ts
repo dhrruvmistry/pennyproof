@@ -3,13 +3,15 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import type { Feed, Server } from './live'
 
 const COPPER = new THREE.Color('#d9824f')
-const TARNISH = new THREE.Color('#5f9484')
-const INK = '#0f2f29'
+const TARNISH = new THREE.Color('#4d3a33')
+/** The board's own blues, matching the stylesheet: shadows and the crack, then the inside of a slot. */
+const NIGHT = '#0a1838'
+const SLOT = ['#0f2454', '#17336f']
 const RADIUS = 1
 const MOST_FLIGHTS = 220
 
 /** Where each server's coin sits, going round like a clock with Server 1 at the top. Phones have more height to use. */
-let deep = 2.75
+let deep = 3.05
 const spot = (i: number) => {
   const a = (i / 5) * Math.PI * 2 - Math.PI / 2
   return new THREE.Vector3(Math.cos(a) * 2.45, 0, Math.sin(a) * deep)
@@ -33,7 +35,7 @@ function relief(face: string) {
   }
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.font = "84px 'Young Serif'"
+  g.font = "800 80px 'Archivo Variable'"
   const around = 'PENNYPROOF   PENNYPROOF   '
   for (const letter of around) {
     g.fillText(letter, 0, -388)
@@ -44,8 +46,8 @@ function relief(face: string) {
   g.beginPath()
   g.arc(0, 0, 318, 0, 7)
   g.stroke()
-  g.font = "480px 'Young Serif'"
-  // These numerals hang below or stop short of the line, so centre what is actually drawn.
+  g.font = "800 430px 'Archivo Variable'"
+  // Centre what is actually drawn, not the line it sits on.
   const ink = g.measureText(face)
   g.fillText(face, 0, (ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2)
   // Soft edges make the relief catch light instead of looking cut out.
@@ -59,7 +61,34 @@ function relief(face: string) {
   return texture
 }
 
+/** A round hole punched in the board: dark at the top, where the edge shades it, with light catching the lower lip. */
+function slot() {
+  const size = 512, mid = size / 2
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const g = canvas.getContext('2d')!
+  const lip = g.createLinearGradient(0, 0, 0, size)
+  lip.addColorStop(0, '#12295c')
+  lip.addColorStop(1, '#6f93dd')
+  g.fillStyle = lip
+  g.beginPath()
+  g.arc(mid, mid, mid - 2, 0, 7)
+  g.fill()
+  const well = g.createLinearGradient(0, 0, 0, size)
+  well.addColorStop(0, SLOT[0])
+  well.addColorStop(1, SLOT[1])
+  g.fillStyle = well
+  g.beginPath()
+  g.arc(mid, mid, mid - 9, 0, 7)
+  g.fill()
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 8
+  return texture
+}
+
 interface Coin {
+  hole: THREE.Mesh
   group: THREE.Group
   metal: THREE.MeshStandardMaterial[]
   life: number
@@ -114,12 +143,15 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 })
     this.scene.add(sun)
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: INK, opacity: 0.3 }))
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: NIGHT, opacity: 0.42 }))
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
     this.scene.add(ground)
 
-    for (let i = 0; i < 5; i++) this.coins.push(this.mint(i))
+    const hole = new THREE.MeshBasicMaterial({ map: slot(), transparent: true, toneMapped: false })
+    for (let i = 0; i < 5; i++) this.coins.push(this.mint(i, hole))
+    // Drawn over the holes, so a coin's shadow falls into its own slot.
+    ground.renderOrder = 1
     this.pennies = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.035, 24),
       new THREE.MeshStandardMaterial({ metalness: 0.55, roughness: 0.35 }), MOST_FLIGHTS)
     this.pennies.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -128,7 +160,7 @@ export class Stage {
     this.pennies.castShadow = true
     this.scene.add(this.pennies)
 
-    this.crack = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: INK, side: THREE.DoubleSide }))
+    this.crack = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: NIGHT, side: THREE.DoubleSide }))
     this.crack.position.y = 0.002
     this.crack.visible = false
     this.crack.frustumCulled = false
@@ -147,7 +179,7 @@ export class Stage {
     if (e.pointerType === 'mouse') this.pointer.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5)
   }
 
-  private mint(i: number): Coin {
+  private mint(i: number, hollow: THREE.Material): Coin {
     const group = new THREE.Group()
     const metal = () => new THREE.MeshStandardMaterial({ color: COPPER, metalness: 1 })
     const edge = metal()
@@ -165,7 +197,10 @@ export class Stage {
     group.add(body, rim)
     group.traverse((o) => { o.castShadow = o.receiveShadow = true })
     this.scene.add(group)
-    return { group, metal: [edge, face, back], life: 1, lift: 0, hop: 0, confirmed: 0, at: spot(i) }
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(RADIUS * 1.17, 96), hollow)
+    hole.rotation.x = -Math.PI / 2
+    this.scene.add(hole)
+    return { hole, group, metal: [edge, face, back], life: 1, lift: 0, hop: 0, confirmed: 0, at: spot(i) }
   }
 
   private fit() {
@@ -176,9 +211,9 @@ export class Stage {
     this.camera.aspect = w / h
     // Back off until all five coins and their labels fit between whatever is beside, above and below them.
     const free = this.beside(w)
-    deep = free < w ? 2.75 : 3.25
+    deep = free < w ? 3.05 : 3.4
     const tall = 2 * Math.tan((this.camera.fov * Math.PI) / 360)
-    const distance = Math.max((7.9 * h) / (free * tall), ((free < w ? 8.1 : 8.7) * h) / ((h - (free < w ? 190 : 20)) * tall))
+    const distance = Math.max((7.9 * h) / (free * tall), ((free < w ? 8.6 : 8.9) * h) / ((h - (free < w ? 190 : 20)) * tall))
     this.camera.userData.home = new THREE.Vector3(0, distance * 0.87, distance * 0.5)
     this.camera.updateProjectionMatrix()
   }
@@ -218,7 +253,7 @@ export class Stage {
       const t = (i / steps - 0.5) * 2
       const jag = Math.sin(i * 12.9898) * 0.16 + Math.sin(i * 4.1) * 0.1
       // Opens from the middle outwards and thins to nothing at both ends.
-      const width = Math.max(0, this.gap * 1.35 - Math.abs(t)) * 0.34 * (0.75 + 0.25 * Math.sin(i * 7.7))
+      const width = Math.max(0, this.gap - Math.abs(t)) * 0.42 * (0.75 + 0.25 * Math.sin(i * 7.7))
       for (const s of [-1, 1]) {
         p.copy(this.middle).addScaledVector(along, t * 6.4).addScaledVector(this.cut, jag + s * width)
         points.push(p.x, 0, p.z)
@@ -253,11 +288,12 @@ export class Stage {
       const idle = this.calm ? 0 : Math.sin(time / 1400 + i * 1.7)
       const flying = Math.sin(coin.life * Math.PI)
       coin.at.copy(spot(i)).addScaledVector(this.cut, this.side[i] * this.gap * 0.42)
+      coin.hole.position.set(coin.at.x, -0.004, coin.at.z)
       coin.group.position.copy(coin.at)
-      coin.group.position.y = 0.09 + coin.life * (0.16 + 0.03 * idle) + coin.lift * 0.42 + flying * 1.1
+      coin.group.position.y = 0.09 + coin.life * (0.16 + 0.03 * idle) + coin.lift * 0.3 + flying * 1.1
         + Math.sin(coin.hop * Math.PI) * 0.12
       // Dead coins lie blank side up.
-      coin.group.rotation.set((1 - coin.life) * Math.PI + coin.lift * 0.2 + coin.life * 0.015 * idle, 0,
+      coin.group.rotation.set((1 - coin.life) * Math.PI + coin.lift * 0.13 + coin.life * 0.015 * idle, 0,
         coin.life * 0.02 * idle + (coin.lift * (this.calm ? 0 : Math.sin(time / 900))) * 0.07)
       const wantsVote = s.role === 'CANDIDATE' || s.role === 'TRIAL'
       if (wantsVote && !this.calm) coin.group.rotation.z += Math.sin(time / 60) * 0.03
@@ -280,7 +316,7 @@ export class Stage {
     this.camera.lookAt(0, 0, 0.3)
     this.renderer.render(this.scene, this.camera)
     this.place(this.coins.map((coin) => {
-      const p = coin.at.clone().add(new THREE.Vector3(0, 0, RADIUS + 0.1)).project(this.camera)
+      const p = coin.at.clone().add(new THREE.Vector3(0, 0, RADIUS + 0.24)).project(this.camera)
       return { x: (p.x / 2 + 0.5) * this.size.w, y: (-p.y / 2 + 0.5) * this.size.h }
     }))
   }
@@ -306,7 +342,7 @@ export class Stage {
       m.compose(p, q.setFromEuler(turn), size.setScalar(Math.max(0.001, scale)))
       this.pennies.setMatrixAt(n, m)
       tint.set(f.lost ? '#b3261e' : f.kind === 'copy' ? '#ff9a52' : f.kind === 'vote' ? '#ffffff'
-        : f.kind === 'ask' || f.kind === 'trial' ? '#f4e6b8' : f.kind === 'beat' ? '#e9f7f1' : '#2f7a68')
+        : f.kind === 'ask' || f.kind === 'trial' ? '#f4e6b8' : f.kind === 'beat' ? '#e6edff' : '#7d9fe8')
       this.pennies.setColorAt(n++, tint)
     }
     this.pennies.count = n

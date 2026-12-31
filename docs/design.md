@@ -14,6 +14,7 @@ A payment ledger that runs on five servers and does not lose or duplicate a conf
 | Reads confirm leadership with a majority first | A cut-off leader cannot show an old balance |
 | Every payment carries a key, stored with its result | Retrying is always safe |
 | Website clusters are simulated in memory | Five real servers per visitor would be too heavy. The site says so |
+| The website and its Java server are hosted together on Vercel's free plan | No cost and no card. A connection there ends after five minutes, so a visit closes itself politely just before that |
 
 Considered and dropped: compiling the core to run in the visitor's browser (free hosting, but no Java back end or WebSocket), and real containers per visitor (slow to start, expensive).
 

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": false
+  },
+  "services": {
+    "web": {
+      "root": "web",
+      "framework": "vite"
+    },
+    "live": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "Dockerfile"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/live",
+      "destination": {
+        "service": "live"
+      }
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "live"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
+  ]
+}

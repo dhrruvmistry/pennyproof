@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { euros, type Feed, type Role, type Server } from './live'
-import { type Anchor, Stage } from './stage'
+import type { Anchor, Stage } from './stage'
 
 const saying: Record<Role, string> = {
   LEADER: 'Leader', FOLLOWER: 'Copying', TRIAL: 'No leader heard', CANDIDATE: 'Asking for votes', DOWN: 'Down',
@@ -29,14 +29,11 @@ export function Table({ feed, servers, onPress }: { feed: Feed; servers: Server[
       if (label) label.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translateX(-50%)`
     })
     // The faces are drawn with the page's own typeface, so it has to be there first.
-    document.fonts.load("100px 'Young Serif'").finally(() => {
-      if (gone) return
-      try {
-        stage = new Stage(box.current!, feed, place, (w) => (matchMedia(wide).matches ? w - 2 * Math.min(352, w * 0.25) - 48 : w))
-      } catch {
-        setFlat(true)
+    Promise.all([import('./stage'), document.fonts.load("800 100px 'Archivo Variable'")]).then(([{ Stage }]) => {
+      if (!gone) {
+        stage = new Stage(box.current!, feed, place, (w) => (matchMedia(wide).matches ? w - 2 * Math.min(392, w * 0.27) - 24 : w))
       }
-    })
+    }).catch(() => setFlat(true))
     return () => {
       gone = true
       stage?.close()
